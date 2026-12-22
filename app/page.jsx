@@ -1,5 +1,6 @@
 import Loader from "@/components/Loader";
 import Navbar from "@/components/Navbar";
+import Scroller from "@/components/Scroller";
 import Hero from "@/sections/hero";
 import Education from "@/sections/education";
 import Skills from "@/sections/Skills";
@@ -22,6 +23,7 @@ export default function Home() {
         <Projects />
         <Contact />
       </main>
+      <Scroller />
     </>
   );
 }

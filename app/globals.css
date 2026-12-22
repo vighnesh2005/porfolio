@@ -88,6 +88,26 @@ button { cursor: pointer; }
 @keyframes loader-lift { to { transform: translateY(-101%); } }
 @keyframes loader-failsafe { to { visibility: hidden; } }
 
+/* Scrollbar: a slim line in place of the browser's own where there is a mouse. */
+.scroller { display: none; --line: #fff; --halo: rgb(7 28 120 / .3); }
+.scroller:is([data-at="internship"], [data-at="research"], [data-at="projects"], [data-at="contact"]) { --line: var(--ink); --halo: rgb(255 255 255 / .45); }
+@media (hover: hover) and (pointer: fine) {
+  html:has(.scroller) { scrollbar-width: none; }
+  html:has(.scroller)::-webkit-scrollbar { display: none; }
+  .scroller { display: block; position: fixed; z-index: 45; right: 0; top: 72px; bottom: 8px; width: 16px; touch-action: none; user-select: none; }
+}
+.scroller-thumb { position: absolute; top: 0; right: 0; width: 16px; height: 84px; }
+.scroller-thumb::before {
+  content: ""; position: absolute; inset: 0 5px 0 auto; width: 4px; border-radius: 4px; background: var(--line); box-shadow: 0 0 0 1px var(--halo);
+  opacity: .75; transition: width .2s, opacity .2s, background-color .5s;
+}
+.scroller:hover .scroller-thumb::before, .held .scroller-thumb::before { width: 7px; opacity: 1; }
+.scroller-thumb span {
+  position: absolute; right: 22px; top: 50%; translate: 0 -50%; padding: 4px 10px; border-radius: 3px; background: var(--ink); color: #fff;
+  font-size: 14px; font-weight: 600; line-height: 1.3; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .2s;
+}
+.scroller:hover span, .held span { opacity: 1; }
+
 /* Navigation: takes on the colours of whichever section is on screen. */
 .nav {
   --bar: transparent; --on: #fff; --mark: var(--sun); --mark-on: var(--ink);

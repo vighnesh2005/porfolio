@@ -5,7 +5,7 @@ import Logo from "@/components/Logo";
 import { links, journey, projects } from "@/utils/skills";
 import { clamp } from "@/utils/canvas";
 
-const items = [
+export const items = [
   ["education", "Journey"],
   ["skills", "Skills"],
   ["internship", "Internship"],

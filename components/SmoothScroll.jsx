@@ -5,7 +5,7 @@ import Lenis from "lenis";
 let lenis = null;
 
 // Scroll through Lenis when it is running; the browser's own smooth scroll would fight it.
-export const scrollToY = (top) => (lenis ? lenis.scrollTo(top) : window.scrollTo({ top }));
+export const scrollToY = (top, immediate = false) => (lenis ? lenis.scrollTo(top, { immediate }) : window.scrollTo({ top }));
 
 export default function SmoothScroll() {
   useEffect(() => {
