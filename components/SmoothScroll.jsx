@@ -2,28 +2,18 @@
 import { useEffect } from "react";
 import Lenis from "lenis";
 
+let lenis = null;
+
+// Scroll through Lenis when it is running; the browser's own smooth scroll would fight it.
+export const scrollToY = (top) => (lenis ? lenis.scrollTo(top) : window.scrollTo({ top }));
+
 export default function SmoothScroll() {
   useEffect(() => {
-    const lenis = new Lenis({
-      duration: 1.2,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      direction: "vertical",
-      gestureDirection: "vertical",
-      smooth: true,
-      mouseMultiplier: 1,
-      smoothTouch: false,
-      touchMultiplier: 2,
-    });
-
-    function raf(time) {
-      lenis.raf(time);
-      requestAnimationFrame(raf);
-    }
-
-    requestAnimationFrame(raf);
-
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    lenis = new Lenis({ autoRaf: true, lerp: 0.1, anchors: true });
     return () => {
       lenis.destroy();
+      lenis = null;
     };
   }, []);
 

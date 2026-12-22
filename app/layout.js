@@ -1,37 +1,48 @@
-import { Bebas_Neue, Tinos, Climate_Crisis, Great_Vibes, Rock_Salt } from "next/font/google";
+import { Newsreader, Unbounded, Reenie_Beanie, Sofia_Sans, Sofia_Sans_Extra_Condensed } from "next/font/google";
 import "./globals.css";
 import SmoothScroll from "@/components/SmoothScroll";
 
-const bebas = Bebas_Neue({
+const display = Sofia_Sans_Extra_Condensed({
+  weight: ["700", "800", "900"],
+  subsets: ["latin"],
+  variable: "--font-display",
+});
+
+const text = Sofia_Sans({
+  subsets: ["latin"],
+  variable: "--font-text",
+});
+
+// The hero lettering keeps its own face.
+const hero = Unbounded({
+  weight: "800",
+  subsets: ["latin"],
+  variable: "--font-hero",
+});
+
+// Print serif and pen for the paper sheets in the project folder.
+const print = Newsreader({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  variable: "--font-print",
+});
+
+const pen = Reenie_Beanie({
   weight: "400",
   subsets: ["latin"],
-  variable: "--font-bebas",
-});
-
-const tinos = Tinos({
-  weight: ["400", "700"],
-  subsets: ["latin"],
-  variable: "--font-tinos",
-});
-
-const climate = Climate_Crisis({
-  subsets: ["latin"],
-  variable: "--font-climate",
+  variable: "--font-pen",
 });
 
 export const metadata = {
-  title: "Vighnesh Prasad | Full Stack Developer",
-  description: "Bold. Dark. Typographic. A showcase of engineering and design.",
+  title: "Vighnesh Prasad | Software Engineer",
+  description:
+    "Computer science undergraduate at IIITDM Kurnool building fast backends, AI retrieval systems and graph neural networks for drug discovery.",
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${bebas.variable} ${tinos.variable} ${climate.variable}`}>
-      <head>
-        {/* Fallback/Extra fonts requested by user */}
-        <link href="https://fonts.googleapis.com/css2?family=Faculty+Glyphic&display=swap" rel="stylesheet" />
-      </head>
-      <body className="antialiased bg-background text-foreground overflow-x-hidden selection:bg-accent selection:text-white">
+    <html lang="en" className={`${display.variable} ${text.variable} ${print.variable} ${pen.variable} ${hero.variable}`}>
+      <body>
         <SmoothScroll />
         {children}
       </body>

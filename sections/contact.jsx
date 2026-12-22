@@ -1,166 +1,166 @@
 "use client";
-import React, { useState, useRef, useLayoutEffect } from "react";
-import { Github, Linkedin, Mail, FileText, Send } from "lucide-react";
+import React, { useRef, useState } from "react";
 import axios from "axios";
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { Github, Linkedin, FileText, Copy, Check } from "lucide-react";
+import Clouds from "@/components/Clouds";
+import { links } from "@/utils/skills";
+import { prefersReducedMotion } from "@/utils/canvas";
 
-gsap.registerPlugin(ScrollTrigger);
-
-const socialLinks = [
-    { href: "https://www.linkedin.com/in/vighnesh-prasad-3ba56a2a5", icon: Linkedin, label: "LinkedIn" },
-    { href: "mailto:vighneshprasad12@gmail.com", icon: Mail, label: "Email" },
-    { href: "https://github.com/vighnesh2005", icon: Github, label: "GitHub" },
-    { href: "/resume.pdf", icon: FileText, label: "Resume", download: true },
+// Each pane of the letter, then where its corners end up once folded.
+const PANES = [
+  { color: "#ffffff", from: [[-150, -100], [0, -100], [0, 100], [-150, 100]], to: [[110, 0], [-45, 2], [-45, 2], [-110, 36]] },
+  { color: "#c5dcff", from: [[0, -100], [150, -100], [150, 100], [0, 100]], to: [[110, 0], [-100, -62], [-45, 2], [-45, 2]] },
+  { color: "#8db5f5", from: [[0, -100], [0, -100], [0, 100], [0, 100]], to: [[110, 0], [-45, 2], [-55, 50], [-45, 2]] },
 ];
+const EMPTY = { name: "", email: "", message: "", website: "" };
 
 const Contact = () => {
-    const containerRef = useRef(null);
-    const formRef = useRef(null);
-    const [formData, setFormData] = useState({
-        name: "",
-        email: "",
-        message: "",
+  const stageRef = useRef(null);
+  const formRef = useRef(null);
+  const planeRef = useRef(null);
+  const [data, setData] = useState(EMPTY);
+  const [status, setStatus] = useState("idle");
+  const [copied, setCopied] = useState(false);
+
+  const fold = (k) =>
+    planeRef.current.querySelectorAll("polygon").forEach((el, i) => {
+      const { from, to } = PANES[i];
+      el.setAttribute("points", from.map(([x, y], j) => [x + (to[j][0] - x) * k, y + (to[j][1] - y) * k].join()).join(" "));
     });
-    const [status, setStatus] = useState("");
 
-    useLayoutEffect(() => {
-        const ctx = gsap.context(() => {
-            gsap.fromTo(containerRef.current,
-                { opacity: 0, y: 100 },
-                {
-                    opacity: 1,
-                    y: 0,
-                    duration: 1,
-                    ease: "power3.out",
-                    scrollTrigger: {
-                        trigger: containerRef.current,
-                        start: "top 80%",
-                        end: "top 20%",
-                        toggleActions: "play none none reverse"
-                    }
-                }
-            );
+  const launch = () => {
+    if (prefersReducedMotion()) return setStatus("sent");
+    const plane = planeRef.current;
+    const stage = stageRef.current.getBoundingClientRect();
+    const f = { k: 0 };
+    fold(0);
+    gsap
+      .timeline({ onComplete: () => setStatus("sent") })
+      .set(plane, { x: 0, y: 0, rotation: 0, scale: Math.min(2, stage.width / 320), autoAlpha: 0 })
+      .to(formRef.current, { autoAlpha: 0, scale: 0.86, duration: 0.45, ease: "power2.in" })
+      .to(plane, { autoAlpha: 1, duration: 0.3 }, "-=0.25")
+      .to(f, { k: 1, duration: 1, ease: "power3.inOut", onUpdate: () => fold(f.k) })
+      .to(plane, { scale: 1.1, duration: 1, ease: "power3.inOut" }, "<")
+      .to(plane, { x: -50, y: 26, rotation: 8, duration: 0.45, ease: "power2.out" })
+      .to(plane, { x: window.innerWidth * 0.75, duration: 1.5, ease: "power2.in" })
+      .to(plane, { y: -window.innerHeight * 0.62, rotation: -32, scale: 0.35, duration: 1.5, ease: "power1.in" }, "<");
+  };
 
-            gsap.fromTo(".contact-item",
-                { y: 30, opacity: 0 },
-                {
-                    y: 0,
-                    opacity: 1,
-                    duration: 0.6,
-                    stagger: 0.1,
-                    ease: "power2.out",
-                    scrollTrigger: {
-                        trigger: formRef.current,
-                        start: "top 85%",
-                    }
-                }
-            );
-        }, containerRef);
+  const submit = async (e) => {
+    e.preventDefault();
+    setStatus("sending");
+    try {
+      await axios.post("/api/send-email", data);
+      setStatus("flying");
+      launch();
+    } catch (error) {
+      console.error("Error sending email:", error);
+      setStatus("error");
+    }
+  };
 
-        return () => ctx.revert();
-    }, []);
+  const again = () => {
+    setData(EMPTY);
+    setStatus("idle");
+    gsap.set([formRef.current, planeRef.current], { clearProps: "all" });
+  };
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setStatus("sending");
-        try {
-            const response = await axios.post("/api/send-email", formData);
-            setStatus("success");
-            alert(response.data.message || "Email sent successfully");
-            setFormData({ name: "", email: "", message: "" });
-        } catch (error) {
-            console.error("Error sending email:", error);
-            setStatus("error");
-            alert("An error occurred while sending the email.");
-        }
-    };
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(links.email);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.location.href = `mailto:${links.email}`;
+    }
+  };
 
-    return (
-        <section
-            ref={containerRef}
-            id="contact"
-            className="relative min-h-screen py-32 px-4 sm:px-8 md:px-16 section-black flex flex-col justify-center overflow-hidden z-20"
-        >
-            <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-24">
-                {/* Left: Typography */}
-                <div className="flex flex-col justify-center">
-                    <h2 className="text-7xl md:text-9xl font-bebas text-[#FFFCE1] leading-[0.8] tracking-tighter mb-8">
-                        LET'S <br />
-                        <span className="text-gray-500">TALK</span>
-                    </h2>
-                    <p className="text-xl md:text-2xl font-tinos text-gray-400 max-w-md italic">
-                        Have a project in mind? Let's build something extraordinary together.
-                    </p>
+  const field = (name) => ({
+    id: `contact-${name}`,
+    name,
+    value: data[name],
+    onChange: (e) => setData({ ...data, [name]: e.target.value }),
+  });
+  const busy = status === "sending" || status === "flying";
 
-                    <div className="flex gap-6 mt-12">
-                        {socialLinks.map(({ href, icon: Icon, label, download }) => (
-                            <a
-                                key={label}
-                                href={href}
-                                target={download ? "_self" : "_blank"}
-                                rel={download ? undefined : "noopener noreferrer"}
-                                download={download}
-                                className="p-4 rounded-full border border-[#FFFCE1]/20 text-[#FFFCE1] hover:bg-[#FFFCE1] hover:text-black transition-all duration-300 group"
-                            >
-                                <Icon size={24} className="group-hover:scale-110 transition-transform" />
-                            </a>
-                        ))}
-                    </div>
-                </div>
+  return (
+    <section id="contact" className="contact">
+      <Clouds at={[[-7, 72, 220, 40], [38, 9, 150, 28], [82, 17, 240, 46]]} />
+      <div className="wrap contact-grid">
+        <div>
+          <h2>
+            Write a note. It <em>flies straight</em> to me.
+          </h2>
+          <p className="lede">Hiring, collaborating or curious about the research? Send it over.</p>
+          <button type="button" className="btn btn-ink" onClick={copy}>
+            {copied ? <Check size={18} /> : <Copy size={18} />}
+            <span aria-live="polite">{copied ? "Email copied" : "Copy my email"}</span>
+          </button>
+          <ul className="contact-links">
+            <li>
+              <a href={links.linkedin} target="_blank" rel="noopener noreferrer"><Linkedin size={20} /> LinkedIn</a>
+            </li>
+            <li>
+              <a href={links.github} target="_blank" rel="noopener noreferrer"><Github size={20} /> GitHub</a>
+            </li>
+            <li>
+              <a href={links.resume} target="_blank" rel="noopener noreferrer"><FileText size={20} /> Resume</a>
+            </li>
+          </ul>
+        </div>
 
-                {/* Right: Form */}
-                <div ref={formRef} className="flex flex-col justify-center">
-                    <form onSubmit={handleSubmit} className="space-y-8">
-                        <div className="contact-item space-y-2">
-                            <label className="text-sm font-mono text-gray-500 uppercase tracking-widest">Name</label>
-                            <input
-                                type="text"
-                                required
-                                className="w-full bg-transparent border-b border-[#FFFCE1]/20 py-4 text-xl text-[#FFFCE1] focus:border-[#FFFCE1] focus:outline-none transition-colors"
-                                placeholder="John Doe"
-                                value={formData.name}
-                                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                            />
-                        </div>
-
-                        <div className="contact-item space-y-2">
-                            <label className="text-sm font-mono text-gray-500 uppercase tracking-widest">Email</label>
-                            <input
-                                type="email"
-                                required
-                                className="w-full bg-transparent border-b border-[#FFFCE1]/20 py-4 text-xl text-[#FFFCE1] focus:border-[#FFFCE1] focus:outline-none transition-colors"
-                                placeholder="john@example.com"
-                                value={formData.email}
-                                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                            />
-                        </div>
-
-                        <div className="contact-item space-y-2">
-                            <label className="text-sm font-mono text-gray-500 uppercase tracking-widest">Message</label>
-                            <textarea
-                                rows={4}
-                                required
-                                className="w-full bg-transparent border-b border-[#FFFCE1]/20 py-4 text-xl text-[#FFFCE1] focus:border-[#FFFCE1] focus:outline-none transition-colors resize-none"
-                                placeholder="Tell me about your project..."
-                                value={formData.message}
-                                onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                            />
-                        </div>
-
-                        <button
-                            type="submit"
-                            disabled={status === "sending"}
-                            className="contact-item mt-8 px-8 py-4 bg-[#FFFCE1] text-black font-bebas text-2xl tracking-wide hover:bg-[#FFFCE1]/90 transition-all duration-300 flex items-center gap-3 disabled:opacity-50"
-                        >
-                            {status === "sending" ? "SENDING..." : "SEND MESSAGE"}
-                            <Send size={20} />
-                        </button>
-                    </form>
-                </div>
+        <div ref={stageRef} className="letter-stage">
+          <form ref={formRef} onSubmit={submit} className="letter" inert={status === "flying" || status === "sent"}>
+            <p className="letter-hi">Dear Vighnesh,</p>
+            <label htmlFor="contact-message">Your message</label>
+            <textarea {...field("message")} rows={5} required maxLength={5000} />
+            <div className="letter-row">
+              <div>
+                <label htmlFor="contact-name">Your name</label>
+                <input {...field("name")} type="text" autoComplete="name" required maxLength={100} />
+              </div>
+              <div>
+                <label htmlFor="contact-email">Your email</label>
+                <input {...field("email")} type="email" autoComplete="email" required maxLength={200} />
+              </div>
             </div>
-        </section>
-    );
+            {/* Hidden from people; bots that fill it in are ignored. */}
+            <div className="trap" aria-hidden="true">
+              <label htmlFor="contact-website">Website</label>
+              <input {...field("website")} type="text" tabIndex={-1} autoComplete="off" />
+            </div>
+            {status === "error" && (
+              <p role="alert" className="letter-error">
+                That didn&rsquo;t send. Your note is still here, so try again or email me at{" "}
+                <a href={`mailto:${links.email}`}>{links.email}</a>.
+              </p>
+            )}
+            <button type="submit" className="btn btn-blue" disabled={busy}>
+              {status === "sending" ? "Sending…" : "Fold and send"}
+            </button>
+          </form>
+
+          <svg ref={planeRef} className="plane" viewBox="-160 -110 320 220" aria-hidden="true">
+            {PANES.map((p) => (
+              <polygon key={p.color} fill={p.color} />
+            ))}
+          </svg>
+
+          {status === "sent" && (
+            <div className="sent" role="status">
+              <h3>It&rsquo;s on its way</h3>
+              <p>Thanks, {data.name}. I&rsquo;ll reply to {data.email}.</p>
+              <button type="button" className="btn btn-ink" onClick={again}>
+                Write another
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+      <footer className="wrap">© {new Date().getFullYear()} M. Vighnesh Prasad</footer>
+    </section>
+  );
 };
 
 export default Contact;

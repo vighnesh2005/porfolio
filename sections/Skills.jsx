@@ -1,115 +1,95 @@
 "use client";
-import React, { useEffect, useRef, useState } from "react";
-import { skills } from "@/utils/skills";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import React, { useState } from "react";
+import Image from "next/image";
+import { ArrowRight } from "lucide-react";
+import Clouds from "@/components/Clouds";
+import { skillGroups, proof, codingStats, projects } from "@/utils/skills";
 
-gsap.registerPlugin(ScrollTrigger);
+const all = skillGroups.flatMap((g) => g.skills);
+const keys = Object.keys(proof);
+
+const EVIDENCE = {
+  viksit: { line: "Forecasting income tax from past financial data.", href: "#internship" },
+  kinetic: { line: "A graph neural network that predicts which drugs reach the brain.", image: "/blood-cells.webp", href: "#research" },
+  ...Object.fromEntries(projects.map((p) => [p.id, { line: p.line, image: p.images?.[0], href: "#projects" }])),
+};
 
 const Skills = () => {
-  const containerRef = useRef(null);
-  const [activeCategory, setActiveCategory] = useState("all");
-
-  const categories = ["all", "Frontend", "Backend", "Languages", "Tools"];
-
-  // Filter skills based on active category
-  const filteredSkills = skills.filter(
-    (skill) => activeCategory === "all" || skill.type.includes(activeCategory)
-  );
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      // Animate the container entrance
-      gsap.fromTo(
-        containerRef.current,
-        { opacity: 0, y: 50 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.8,
-          ease: "power3.out",
-          scrollTrigger: {
-            trigger: containerRef.current,
-            start: "top 80%",
-          },
-        }
-      );
-
-      // Staggered Grid Animation
-      gsap.fromTo(
-        ".skill-item",
-        { opacity: 0, scale: 0, rotation: -15 },
-        {
-          opacity: 1,
-          scale: 1,
-          rotation: 0,
-          duration: 0.5,
-          stagger: {
-            amount: 0.5,
-            grid: "auto",
-            from: "center",
-          },
-          ease: "back.out(1.5)",
-          overwrite: "auto",
-        }
-      );
-    }, containerRef);
-
-    return () => ctx.revert();
-  }, [activeCategory]);
+  const [picked, setPicked] = useState("Python");
+  const skill = all.find((s) => s.name === picked);
+  const used = keys.filter((k) => skill.used.includes(k));
+  const cover = used.map((k) => EVIDENCE[k].image).find(Boolean);
 
   return (
-    <section
-      ref={containerRef}
-      id="skills"
-      className="relative min-h-screen py-20 px-4 sm:px-8 section-white flex flex-col items-center justify-center z-20"
-    >
-      <div className="max-w-6xl w-full z-10">
-        <div className="text-center mb-12">
-          <h2 className="text-6xl md:text-8xl font-bebas text-black tracking-tighter mb-8">
-            TECHNICAL <span className="text-gray-500">ARSENAL</span>
-          </h2>
+    <section id="skills" className="skills">
+      <Clouds at={[[70, 3, 210, 38], [90, 11, 130, 27]]} />
+      <div className="wrap">
+        <h2>
+          Pick a skill, see <em>the proof</em>
+        </h2>
 
-          <div className="flex flex-wrap justify-center gap-3">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setActiveCategory(cat)}
-                className={`px-5 py-2 rounded-full font-mono text-xs uppercase tracking-widest transition-all duration-300 border ${activeCategory === cat
-                    ? "bg-black text-white border-black shadow-lg scale-105"
-                    : "bg-transparent text-gray-500 border-black/10 hover:border-black hover:text-black"
-                  }`}
-              >
-                {cat}
-              </button>
+        <div className="ledger">
+          <div className="ledger-rows">
+            {skillGroups.map((g) => (
+              <div key={g.name} className="ledger-row">
+                <h3>{g.name}</h3>
+                <ul>
+                  {g.skills.map((s) => (
+                    <li key={s.name}>
+                      <button
+                        type="button"
+                        aria-pressed={s.name === picked}
+                        onClick={() => setPicked(s.name)}
+                        onPointerEnter={(e) => e.pointerType === "mouse" && setPicked(s.name)}
+                      >
+                        {s.name}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
           </div>
+
+          <aside className="evidence" aria-live="polite">
+            <div key={picked} className="evidence-body">
+              <div className="evidence-cover">
+                {cover ? (
+                  <Image src={cover} alt="" fill sizes="(max-width: 900px) 92vw, 420px" />
+                ) : (
+                  skill.icon && <span className="evidence-icon" style={{ "--icon": `url("${skill.icon}")` }} />
+                )}
+              </div>
+              <h3>{skill.name}</h3>
+              {used.length ? (
+                <ul>
+                  {used.map((k) => (
+                    <li key={k}>
+                      <a href={EVIDENCE[k].href}>
+                        <span>
+                          <strong>{proof[k]}</strong>
+                          {EVIDENCE[k].line}
+                        </span>
+                        <ArrowRight size={20} aria-hidden="true" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>In my toolkit, outside the projects shown here.</p>
+              )}
+            </div>
+          </aside>
         </div>
 
-        {/* Compact Grid Layout */}
-        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-6 md:gap-8 w-full mx-auto justify-items-center">
-          {filteredSkills.map((skill, index) => (
-            <div
-              key={`${skill.title}-${index}`}
-              className="skill-item flex flex-col items-center justify-center gap-3 group w-24"
-            >
-              <div className="relative w-24 h-24 bg-white rounded-2xl border border-black/5 flex items-center justify-center shadow-sm group-hover:shadow-xl group-hover:border-black/20 transition-all duration-300 group-hover:-translate-y-2 overflow-hidden">
-                <div className="absolute inset-0 bg-gray-50 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                <div className="w-12 h-12 relative z-10 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3">
-                  <img
-                    src={skill.colored}
-                    alt={skill.title}
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-              </div>
-
-              <span className="text-[10px] font-mono text-gray-400 group-hover:text-black uppercase tracking-wider text-center transition-colors duration-300">
-                {skill.title}
-              </span>
+        <dl className="stats">
+          {codingStats.map((s) => (
+            <div key={s.label}>
+              <dt>{s.label}</dt>
+              <dd>{s.value}</dd>
             </div>
           ))}
-        </div>
+        </dl>
       </div>
     </section>
   );
