@@ -1,12 +1,13 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
 import { research } from "@/utils/skills";
-import { startBloodstream } from "@/utils/bloodstream";
 import { startVessel } from "@/utils/vessel";
 
 const COLORS = { pass: "#ffd23f", b1: "#5ed3f5", g2: "#a5e878" };
+// Darker versions for text on the whiteboard.
+const MARKER = { pass: "#a86400", b1: "#0f6fb8", g2: "#2b7d32" };
 
-const Vessel = ({ route }) => {
+const Vessel = ({ route, close }) => {
   const ref = useRef(null);
   const routeRef = useRef(route);
 
@@ -16,145 +17,110 @@ const Vessel = ({ route }) => {
   useEffect(() => startVessel(ref.current, () => routeRef.current), []);
 
   return (
-    <div className="vessel" role="img" aria-label={`Cutaway of a brain blood vessel. ${research.routes.find((r) => r.id === route).text}`}>
-      <canvas ref={ref} className="fill" />
+    <div className="vessel" role="img" aria-label="Cutaway of a brain blood vessel, with blood above the wall and neurons below">
+      <canvas ref={ref} className={close ? `fill close at-${route}` : "fill"} />
       <p className="vessel-blood">Blood</p>
       <p className="vessel-brain">Brain</p>
     </div>
   );
 };
 
-const Bloodstream = () => {
-  const ref = useRef(null);
-
-  useEffect(() => {
-    // A fresh canvas per mount: a released WebGL context cannot be revived.
-    const canvas = document.createElement("canvas");
-    canvas.className = "fill";
-    ref.current.append(canvas);
-    const stop = startBloodstream(canvas);
-    return () => {
-      stop();
-      canvas.remove();
-    };
-  }, []);
-
-  return <div ref={ref} className="fill" aria-hidden="true" />;
-};
-
-// Shuffled 0 to 99, so the misses are scattered through the crowd.
-const RANK = Array.from({ length: 100 }, (_, i) => (i * 37 + 11) % 100);
-
-// ROC-AUC is the chance of ranking a random positive above a random negative: here, out of 100 pairs.
-const Trial = () => {
-  const ref = useRef(null);
-  const [seen, setSeen] = useState(false);
-  const [pick, setPick] = useState(0);
-  const task = research.results[pick];
-  const right = Math.round(task.auc * 100);
-
-  useEffect(() => {
-    const view = new IntersectionObserver(([entry]) => entry.isIntersecting && setSeen(true), { threshold: 0.35 });
-    view.observe(ref.current);
-    return () => view.disconnect();
-  }, []);
-
-  return (
-    <div ref={ref} className="wrap trial" style={{ "--c": COLORS[task.id] }}>
-      <div className="trial-copy">
-        <h3>
-          Can it <em>tell them apart?</em>
-        </h3>
-        <p aria-live="polite">
-          Out of 100 pairs, it ranks {task.pair} <strong>{right} times</strong>. Guessing gets 50.
-        </p>
-        <div role="group" aria-label="Choose a prediction" className="trial-tasks">
-          {research.results.map((r, i) => (
-            <button key={r.name} type="button" aria-pressed={i === pick} style={{ "--c": COLORS[r.id] }} onClick={() => setPick(i)}>
-              {r.name}
-            </button>
-          ))}
-        </div>
-        <p className="trial-note">
-          ROC-AUC {task.auc.toFixed(3)} ± {task.sd.toFixed(3)} over five runs, on molecular scaffolds it had never seen.
-        </p>
-      </div>
-      <div className="crowd" aria-hidden="true">
-        {RANK.map((rank, i) => (
-          <svg key={i} viewBox="-14 -14 28 28" className={seen && rank < right ? "lit" : undefined} style={{ "--d": `${((i % 10) + Math.floor(i / 10)) * 32}ms`, "--b": `${-(rank % 17) * 0.31}s` }}>
-            <path d="M0 -9 L7.8 -4.5 V4.5 L0 9 L-7.8 4.5 V-4.5 Z M7.8 -4.5 L12 -7" />
-            <circle cx="0" cy="-9" r="2.6" />
-            <circle cx="7.8" cy="4.5" r="2.6" />
-            <circle cx="-7.8" cy="4.5" r="2.6" />
-          </svg>
-        ))}
-      </div>
-    </div>
-  );
-};
+const Flask = ({ color }) => (
+  <svg viewBox="0 0 90 112" aria-hidden="true">
+    <ellipse cx="45" cy="106" rx="40" ry="6" fill="#1b1433" opacity=".22" />
+    <path d="M34 8 H56 V42 L82 92 a9 9 0 0 1 -8 13 H16 a9 9 0 0 1 -8 -13 L34 42 Z" fill="#fff" />
+    <path className="liquid" d="M23 63 Q34 57 45 63 T67 63 L82 92 a9 9 0 0 1 -8 13 H16 a9 9 0 0 1 -8 -13 Z" fill={color} />
+    {[[32, 0], [46, 0.5], [58, 0.9]].map(([x, d]) => (
+      <circle key={x} className="bubble" cx={x} cy="94" r="4" fill="#fff" style={{ animationDelay: `${-d}s` }} />
+    ))}
+    <path d="M34 8 V42 L8 92 a9 9 0 0 0 8 13 H74 a9 9 0 0 0 8 -13 L56 42 V8 M28 7 H62" fill="none" stroke="#1b1433" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M24 84 L36 60" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity=".8" />
+  </svg>
+);
 
 const Research = () => {
   const [route, setRoute] = useState("pass");
+  const [close, setClose] = useState(false);
+  const [spins, setSpins] = useState(0);
+  const picked = research.routes.find((r) => r.id === route);
 
   return (
-    <section id="research" className="research">
-      <div className="micro">
-        <Bloodstream />
-        <div className="wrap research-top">
-          <p className="research-intro">Beyond building software, I do research. This is my project.</p>
-          <h2>
-            Which drugs <em>reach the brain,</em> and what <em className="hot">stops the rest?</em>
-          </h2>
-          <p className="lede">
-            A living wall separates your blood from your brain. For my undergraduate research at IIITDM Kurnool I built
-            Kinetic-GNN, an AI model that reads a molecule&rsquo;s structure, predicts whether it crosses, and shows
-            which route is responsible.
+    <section id="research" className="lab">
+      <div className="wrap lab-head">
+        <h2>
+          Which drugs <em>reach the brain,</em> and what stops the rest?
+        </h2>
+        <p className="lede">My research project: Kinetic-GNN, an AI model that reads a molecule and predicts whether it gets in, and why.</p>
+      </div>
+
+      <div className="lab-main">
+        <div className="lab-view">
+          <Vessel route={route} close={close} />
+          <p aria-live="polite" style={{ "--c": COLORS[route] }}>
+            {picked.text}
           </p>
+        </div>
+        {/* ROC-AUC is the chance of ranking a random positive above a random negative. */}
+        <div className="whiteboard">
+          <p className="score" style={{ color: MARKER[route] }}>
+            <strong>{Math.round(picked.auc * 100)}</strong> out of 100
+          </p>
+          <p>times it ranks {picked.pair}. Guessing gets 50.</p>
+          <div className="fraction" role="img" aria-label="Kp,uu equals passive permeability divided by the sum of passive permeability, bulk flow, ABCB1 efflux and ABCG2 efflux">
+            <span>
+              K<sub>p,uu</sub> =
+            </span>
+            <span className="frac">
+              <span style={{ color: MARKER.pass }}>passive</span>
+              <span>
+                <b style={{ color: MARKER.pass }}>passive</b> + bulk
+                <br />+ <b style={{ color: MARKER.b1 }}>ABCB1</b> + <b style={{ color: MARKER.g2 }}>ABCG2</b>
+              </span>
+            </span>
+          </div>
         </div>
       </div>
 
-      <div className="wrap figure">
-        <h3>
-          Three things can happen <em>at the wall</em>
-        </h3>
-        <div role="group" aria-label="Choose a route across the barrier" className="routes">
+      <div className="bench">
+        <button type="button" className="bench-scope" aria-label="Microscope: look closer" aria-pressed={close} onClick={() => setClose(!close)}>
+          <svg viewBox="0 0 170 210" aria-hidden="true" stroke="#1b1433" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round">
+            <path d="M22 186 H150 V202 H22 Z" fill="#1d4ff0" />
+            <path d="M96 186 C150 168 158 96 104 74 L96 92 C128 108 122 150 78 164 V186 Z" fill="#2f62e8" />
+            <path d="M34 146 H108 V158 H34 Z" fill="#fff" />
+            <path d="M46 140 H88" stroke="#ff6b57" strokeWidth="6" />
+            <g className="tube" transform="rotate(-24 78 80)">
+              <path d="M62 34 H94 V104 H62 Z" fill="#fff" />
+              <path d="M66 12 H90 V34 H66 Z" fill="#ffd23f" />
+              <path d="M68 104 H88 V124 H68 Z" fill="#ffd23f" />
+              <path d="M62 78 H94" />
+            </g>
+            <circle cx="122" cy="122" r="11" fill="#ff6b57" />
+          </svg>
+          <span>{close ? "Zoom out" : "Look closer"}</span>
+        </button>
+        <div role="group" aria-label="Choose a route across the barrier" className="flasks">
           {research.routes.map((r) => (
             <button key={r.id} type="button" aria-pressed={r.id === route} style={{ "--c": COLORS[r.id] }} onClick={() => setRoute(r.id)}>
-              <strong>{r.label}</strong>
-              <span>{r.text}</span>
+              <Flask color={COLORS[r.id]} />
+              <span>{r.label}</span>
             </button>
           ))}
         </div>
+        <button type="button" className="bench-model" aria-label="Spin the molecule model" onClick={() => setSpins(spins + 1)}>
+          <svg viewBox="0 0 170 190" aria-hidden="true" stroke="#1b1433" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round">
+            <path d="M85 100 V176 M54 180 H116" strokeWidth="8" />
+            <g style={{ transform: `rotate(${spins * 180}deg)` }}>
+              <path d="M85 38 L125 61 V107 L85 130 L45 107 V61 Z M125 61 L152 44 M45 107 L18 124" fill="none" strokeWidth="13" />
+              <path d="M85 38 L125 61 V107 L85 130 L45 107 V61 Z M125 61 L152 44 M45 107 L18 124" fill="none" stroke="#fff" strokeWidth="5" />
+              {[[85, 38, "#ff6b57"], [125, 61, "#1d4ff0"], [125, 107, "#1d4ff0"], [85, 130, "#ff6b57"], [45, 107, "#1d4ff0"], [45, 61, "#1d4ff0"], [152, 44, "#ffd23f"], [18, 124, "#ffd23f"]].map(([x, y, c]) => (
+                <circle key={`${x}-${y}`} cx={x} cy={y} r="13" fill={c} />
+              ))}
+            </g>
+          </svg>
+          <span>Spin it</span>
+        </button>
       </div>
-      <Vessel route={route} />
 
-      <Trial />
-
-      <div className="wrap research-grid">
-        <div className="mechanism">
-          <h3>One stream <em>per process</em></h3>
-          <p>
-            Most models blend every signal together. This one keeps passive crossing and each pump in separate streams,
-            then joins them with the same mass balance pharmacologists use for unbound drug in the brain.
-          </p>
-          <p>
-            Every prediction is an exact sum of contributions from individual atoms, so the explanation is the model
-            itself and not a guess made afterwards.
-          </p>
-        </div>
-        <div className="fraction" role="img" aria-label="Kp,uu equals passive permeability divided by the sum of passive permeability, bulk flow, ABCB1 efflux and ABCG2 efflux">
-          <span>
-            K<sub>p,uu</sub> =
-          </span>
-          <span className="frac">
-            <span style={{ color: COLORS.pass }}>passive</span>
-            <span>
-              <b style={{ color: COLORS.pass }}>passive</b> + bulk + <b style={{ color: COLORS.b1 }}>ABCB1</b> +{" "}
-              <b style={{ color: COLORS.g2 }}>ABCG2</b>
-            </span>
-          </span>
-        </div>
-      </div>
     </section>
   );
 };

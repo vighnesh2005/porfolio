@@ -389,12 +389,12 @@ const Education = () => {
           {journey.map((s) => (
             <article key={s.title} className="scene">
               <div className="caption">
-                <p className="when">{s.when}</p>
                 <h3>{s.title}</h3>
+                <p className="when">{s.when}</p>
                 <p>{s.text}</p>
               </div>
               <div className={s.photo ? "print" : "print print-empty"}>
-                {s.photo ? <Image {...s.photo} alt={s.photo.alt} sizes="(max-width: 900px) 92vw, 760px" /> : <span>Your team photo goes here</span>}
+                {s.photo ? <Image {...s.photo} alt={s.photo.alt} loading="eager" sizes="(max-width: 900px) 92vw, 760px" /> : <span>Your team photo goes here</span>}
               </div>
             </article>
           ))}

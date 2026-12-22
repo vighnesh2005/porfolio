@@ -205,12 +205,6 @@ const Projects = () => {
               className="sheet"
               inert={!flat && i !== active}
             >
-              <header className="sheet-head">
-                <span>Project file</span>
-                <span>
-                  Sheet {i + 1} of {COUNT}
-                </span>
-              </header>
               <div className="sheet-copy">
                 <h3>{p.title}</h3>
                 <p className="sheet-line">{p.line}</p>

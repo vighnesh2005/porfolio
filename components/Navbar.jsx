@@ -21,7 +21,7 @@ const STATUS = {
   education: (p) => pick(journey, p).title,
   skills: () => "Skills with proof",
   internship: () => "Viksit Consulting",
-  research: () => "Blood–brain barrier",
+  research: () => "In the lab",
   projects: (p) => (p < 0.13 ? `${projects.length} projects inside` : pick(projects, (p - 0.13) / 0.87).title),
   contact: () => "Say hello",
 };

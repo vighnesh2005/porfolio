@@ -79,7 +79,13 @@ const Internship = () => {
   const [pick, setPick] = useState(0);
   const [touring, setTouring] = useState(true);
   const [seen, setSeen] = useState(false);
+  const [lit, setLit] = useState(true);
+  const [minutes, setMinutes] = useState(610);
+  const [typed, setTyped] = useState(null);
+  const [cursor, setCursor] = useState(null);
   const screenRef = useRef(null);
+  const tabRefs = useRef([]);
+  const timer = useRef(0);
   const tool = tools[pick];
   const Demo = DEMOS[tool.id];
 
@@ -96,16 +102,52 @@ const Internship = () => {
     return () => clearTimeout(id);
   }, [touring, seen, pick]);
 
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const open = (i) => {
+    setTouring(false);
+    setPick(i);
+  };
+
+  // The desk keyboard types on a command line: 1 to 4, or a tool's name, opens that tool.
+  const onKey = (key) => {
+    const text = typed?.text ?? "";
+    setTouring(false);
+    if (key === "enter") {
+      const word = text.trim();
+      const found = tools.findIndex((t) => word && `${t.id} ${t.title}`.toLowerCase().includes(word));
+      if (found >= 0) setPick(found);
+      setTyped({ text: "", reply: found >= 0 ? `Opened ${tools[found].title}` : "Try: tax, report, landing or statement" });
+    } else if (key === "back") setTyped({ text: text.slice(0, -1) });
+    else if (key.length === 1) {
+      if (!text && tools[key - 1]) setPick(key - 1);
+      else setTyped({ text: (text + key).slice(-28) });
+    }
+  };
+
+  // The desk mouse sends the pointer on the monitor to the tab on either side.
+  const onMouse = (step) => {
+    const next = (pick + step + tools.length) % tools.length;
+    const tab = tabRefs.current[next];
+    setTouring(false);
+    clearTimeout(timer.current);
+    setCursor({ x: tab.offsetLeft + tab.offsetWidth * 0.6, y: tab.offsetTop + tab.offsetHeight * 0.55 });
+    timer.current = setTimeout(() => {
+      setPick(next);
+      timer.current = setTimeout(() => setCursor(null), 1400);
+    }, prefersReducedMotion() ? 0 : 420);
+  };
+
   return (
-    <section id="internship" className="office">
-      <OfficeRoom />
+    <section id="internship" className={lit ? "office" : "office dark"}>
+      <OfficeRoom lit={lit} onLamp={() => setLit(!lit)} minutes={minutes} onTime={setMinutes} onKey={onKey} onMouse={onMouse} />
       <div className="wrap office-head">
-        <p>
-          {internship.role}, {internship.when}
-        </p>
         <h2>
           Two engineers, <em>four client tools</em>
         </h2>
+        <p>
+          {internship.role}, {internship.when}
+        </p>
       </div>
       <div className="monitor" onPointerEnter={(e) => e.pointerType === "mouse" && setTouring(false)}>
         <div ref={screenRef} className="screen">
@@ -113,12 +155,12 @@ const Internship = () => {
             {tools.map((t, i) => (
               <button
                 key={t.id}
+                ref={(el) => {
+                  tabRefs.current[i] = el;
+                }}
                 type="button"
                 aria-pressed={i === pick}
-                onClick={() => {
-                  setTouring(false);
-                  setPick(i);
-                }}
+                onClick={() => open(i)}
               >
                 {t.title}
               </button>
@@ -135,6 +177,14 @@ const Internship = () => {
               </div>
             </div>
           </div>
+          <p className="screen-line" aria-hidden="true">
+            <b>&gt;</b> {typed?.text}
+            <i />
+            {!typed?.text && <span>{typed?.reply ?? "Type a tool's name on the desk keyboard, then press enter"}</span>}
+          </p>
+          <svg className={cursor ? "screen-cursor on" : "screen-cursor"} style={cursor ? { transform: `translate(${cursor.x}px, ${cursor.y}px)` } : undefined} viewBox="0 0 24 28" aria-hidden="true">
+            <path d="M2 2 V23 L8 17.500 L12 26 L16 24 L12 16 H20 Z" fill="#fff" stroke="#15171f" strokeWidth="2" strokeLinejoin="round" />
+          </svg>
         </div>
       </div>
     </section>

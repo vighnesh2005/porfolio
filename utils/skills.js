@@ -139,26 +139,24 @@ export const research = {
     {
       id: "pass",
       label: "Slips through",
-      text: "Caffeine is small enough to cross the membrane on its own and carry on to the brain.",
+      text: "Caffeine is small enough to cross on its own and carry on to the brain.",
+      auc: 0.919,
+      pair: "a drug that crosses above one that does not",
     },
     {
       id: "b1",
       label: "Pumped out by ABCB1",
-      text: "ABCB1, also called P-gp, catches the cancer drug paclitaxel inside the membrane and throws it back into the blood.",
+      text: "ABCB1, also called P-gp, catches the cancer drug paclitaxel and throws it back into the blood.",
+      auc: 0.876,
+      pair: "a drug ABCB1 pumps out above one it leaves alone",
     },
     {
       id: "g2",
       label: "Pumped out by ABCG2",
-      text: "ABCG2, also called BCRP, does the same to other drugs, such as mitoxantrone.",
+      text: "ABCG2, also called BCRP, throws out other drugs, such as mitoxantrone.",
+      auc: 0.843,
+      pair: "a drug ABCG2 pumps out above one it leaves alone",
     },
-  ],
-  // id picks the colour; the sentence finishes "ranks ...".
-  results: [
-    { id: "pass", name: "Crosses the barrier", auc: 0.919, sd: 0.005, pair: "a drug that crosses above one that does not" },
-    { id: "b1", name: "Pumped by ABCB1", auc: 0.876, sd: 0.004, pair: "a drug ABCB1 pumps out above one it leaves alone" },
-    { id: "g2", name: "Pumped by ABCG2", auc: 0.843, sd: 0.015, pair: "a drug ABCG2 pumps out above one it leaves alone" },
-    { id: "b1", name: "Blocks ABCB1", auc: 0.946, sd: 0.006, pair: "a drug that blocks ABCB1 above one that does not" },
-    { id: "g2", name: "Blocks ABCG2", auc: 0.761, sd: 0.011, pair: "a drug that blocks ABCG2 above one that does not" },
   ],
 };
 
