@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Github, Linkedin } from "lucide-react";
 import { runScene, prefersReducedMotion, smooth } from "@/utils/canvas";
 import { links } from "@/utils/skills";
+import { markHeroReady } from "@/components/Loader";
 
 // The first entry is the name, so it is what people read before anything moves.
 const WORDS = [
@@ -124,7 +125,10 @@ const Hero = () => {
   useEffect(() => {
     const canvas = canvasRef.current;
     const gl = canvas.getContext("webgl", { antialias: false, alpha: false });
-    if (!gl) return;
+    if (!gl) {
+      markHeroReady();
+      return;
+    }
 
     let stop = () => {};
     let cancelled = false;
@@ -223,9 +227,13 @@ const Hero = () => {
         },
       });
       setDrawn(true);
+      markHeroReady();
     };
 
-    init().catch((e) => console.error("Hero animation unavailable:", e));
+    init().catch((e) => {
+      console.error("Hero animation unavailable:", e);
+      markHeroReady();
+    });
     window.addEventListener("pointermove", onMove);
     document.addEventListener("pointerleave", onLeave);
     return () => {

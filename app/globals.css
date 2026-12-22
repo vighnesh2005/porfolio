@@ -62,6 +62,32 @@ button { cursor: pointer; }
 .icon-btn { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 3px; background: rgb(255 255 255 / .16); transition: background-color .25s; }
 .icon-btn:hover { background: rgb(255 255 255 / .32); }
 
+/* Loading screen: the zero juggles on the V until the hero is drawn, then flat bands lift away. */
+.loader { position: fixed; inset: 0; z-index: 100; overflow: hidden; animation: loader-failsafe 0s 9s forwards; }
+.loader i, .loader-front { position: absolute; inset: 0; }
+.loader i { background: var(--coral); }
+.loader i + i { background: var(--sun); }
+.loader-front { display: grid; place-items: center; background: #1546e8; }
+.loader svg { width: clamp(150px, 20vmin, 220px); overflow: visible; }
+.loader-arm { stroke: #1b1433; stroke-width: 2.4; stroke-linejoin: round; paint-order: stroke; transform-box: view-box; transform-origin: 24px 44px; animation: loader-arm .55s cubic-bezier(.2,.9,.3,1.5) both; }
+.loader-arm.left { fill: #fff; --lean: 28deg; }
+.loader-arm.right { fill: var(--sun); --lean: -28deg; animation-delay: .1s; }
+.loader-zero { animation: loader-toss .95s infinite; }
+.loader-zero circle { fill: none; stroke: #1b1433; stroke-width: 6.4; }
+.loader-zero circle + circle { stroke: #fff; stroke-width: 3.6; }
+.loader-shade { fill: #1b1433; opacity: .35; }
+.leaving { pointer-events: none; }
+.leaving i, .leaving .loader-front { animation: loader-lift .7s cubic-bezier(.7,0,.2,1) both; }
+.leaving i { animation-delay: .24s; }
+.leaving i + i { animation-delay: .12s; }
+@keyframes loader-arm { from { transform: rotate(var(--lean)) scaleY(.2); } }
+@keyframes loader-toss {
+  0%, 100% { transform: none; animation-timing-function: cubic-bezier(.2,.6,.4,1); }
+  50% { transform: translateY(-30px); animation-timing-function: cubic-bezier(.6,0,.8,.4); }
+}
+@keyframes loader-lift { to { transform: translateY(-101%); } }
+@keyframes loader-failsafe { to { visibility: hidden; } }
+
 /* Navigation: takes on the colours of whichever section is on screen. */
 .nav {
   --bar: transparent; --on: #fff; --mark: var(--sun); --mark-on: var(--ink);
@@ -592,6 +618,8 @@ button { cursor: pointer; }
   .letter-row { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
+  .loader-arm, .loader-zero, .leaving i, .leaving .loader-front { animation: none; }
+  .leaving { opacity: 0; transition: opacity .3s; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .journey { height: auto; }
   .journey-view { position: relative; height: auto; overflow: visible; }

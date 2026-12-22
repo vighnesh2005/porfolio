@@ -1,3 +1,4 @@
+import Loader from "@/components/Loader";
 import Navbar from "@/components/Navbar";
 import Hero from "@/sections/hero";
 import Education from "@/sections/education";
@@ -10,6 +11,7 @@ import Contact from "@/sections/contact";
 export default function Home() {
   return (
     <>
+      <Loader />
       <Navbar />
       <main>
         <Hero />
